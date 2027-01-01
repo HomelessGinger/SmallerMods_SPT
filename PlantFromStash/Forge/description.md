@@ -31,7 +31,7 @@ That's all it does at first. Two extras are there if you want them: a **weightle
 
 #### Good to know
 
-- **Needs SPT 5.0.1** or a later 5.0 version. No other mods needed.
+- **Needs SPT 5.0.0** or a later 5.0 version. No other mods needed.
 - It works with characters you already have.
 - You still have to go to the right place, plant the item and wait there until the time is up. You only don't have to carry the item.
 - With planting from your stash, only items for tasks you have or can start are used, and what you have with you comes first. Items you've locked in your stash stay there, and of several rifles it takes the one with the fewest parts on it.

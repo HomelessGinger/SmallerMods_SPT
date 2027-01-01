@@ -23,7 +23,7 @@ public sealed class ModRouter(JsonUtil json, Settings settings, Plantable planta
 
     // Once per raid, while it loads.
     new RouteAction<StashRequest>("/plantfromstash/stash", (_, request, player, _, _) =>
-        new ValueTask<string>(new JsonArray([.. stash.Needed(player, request.Steps?.Where(id => MongoId.IsValidMongoId(id)).Select(id => new MongoId(id)).ToHashSet()).Select(item => new JsonObject { ["id"] = item.Id.ToString(), ["kind"] = item.Template.ToString() })]).ToJsonString())),
+        new ValueTask<string>(new JsonArray([.. stash.Needed(player, request.Steps?.Where(id => MongoId.IsValidMongoId(id)).Select(id => new MongoId(id)).ToHashSet()).Select(one => new JsonObject { ["id"] = one.Item.Id.ToString(), ["kind"] = one.Item.Template.ToString(), ["count"] = one.Left })]).ToJsonString())),
 
     // For each item that's planted from the stash.
     new RouteAction<UseRequest>("/plantfromstash/use", (_, request, player, _, _) =>

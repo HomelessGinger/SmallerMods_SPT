@@ -6,7 +6,7 @@ using HarmonyLib;
 
 namespace PlantFromStash;
 
-[BepInPlugin("com.homelessginger.plantfromstash", "homelessginger-PlantFromStash", "1.0.0")]
+[BepInPlugin("com.homelessginger.plantfromstash", "homelessginger-PlantFromStash", "1.0.1")]
 [BepInDependency("com.sptushonka.core")]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin

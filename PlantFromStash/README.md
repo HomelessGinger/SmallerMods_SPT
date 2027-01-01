@@ -33,10 +33,10 @@ Off at first. Switch it on in the F12 menu, and you can plant these five devices
 
 ## Installing
 
-Needs SPT 5.0.1 or a later 5.0 version, and no other mods.
+Needs SPT 5.0.0 or a later 5.0 version, and no other mods.
 
 1. Close the game and the SPT server.
-2. Download `PlantFromStash-1.0.0.zip` from [Releases](https://github.com/HomelessGinger/SmallerMods_SPT/releases?q=PlantFromStash) and drag its `BepInEx` and `SPT_Runtime` folders into your SPT folder (the one with `EscapeFromTarkov.exe`).
+2. Download `PlantFromStash-1.0.1.zip` from [Releases](https://github.com/HomelessGinger/SmallerMods_SPT/releases?q=PlantFromStash) and drag its `BepInEx` and `SPT_Runtime` folders into your SPT folder (the one with `EscapeFromTarkov.exe`).
 3. Start the server. It should say `[Plant From Stash] ready`.
 
 It works with characters you already have.
@@ -94,7 +94,9 @@ dotnet build Server -c Release -p:SptRoot="C:\SPT"
 python package.py
 ```
 
-`package.py` writes `PlantFromStash-1.0.0.zip`.
+`package.py` writes `PlantFromStash-1.0.1.zip`.
+
+This makes a mod for the SPT version you have, or newer. To make one that also loads on an older version, add `-p:SptRefs="..."` with a folder that has that version's `SPT_Runtime/SPTarkov.*.dll` and `BepInEx/plugins/sptushonka/SPTushonka.Common.dll`. The releases are made with the ones of 5.0.0.
 
 - `Client`: BepInEx plugin. Lets you plant without having the item with you, and makes the pouch weightless and locked during raids.
 - `Server`: SPT server mod. Adds the pouch, sells it at Therapist if you want that, takes what you planted out of your stash and reads `config.json`.

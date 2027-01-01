@@ -4,7 +4,7 @@ My small mods for SPT (Single Player Tarkov), each in its own folder. Bigger one
 
 | Mod | What it does | SPT |
 |---|---|---|
-| [Plant From Stash](PlantFromStash) | Plant markers, cameras, toolsets and other quest items straight from your stash, without carrying them into the raid. Optional: a weightless pouch and infinite markers. | 5.0.1 or a later 5.0 |
+| [Plant From Stash](PlantFromStash) | Plant markers, cameras, toolsets and other quest items straight from your stash, without carrying them into the raid. Optional: a weightless pouch and infinite markers. | 5.0.0 or a later 5.0 |
 
 ## Installing
 

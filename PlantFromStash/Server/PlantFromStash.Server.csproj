@@ -4,12 +4,14 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>PlantFromStash.Server</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <DebugType>none</DebugType>
     <SptRoot Condition="'$(SptRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\..</SptRoot>
+    <!-- Where SPT's own files come from. What's built against a newer SPT doesn't load on an older one, so releases use the files of the oldest one they're for. -->
+    <SptRefs Condition="'$(SptRefs)' == ''">$(SptRoot)</SptRefs>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(SptRoot)\SPT_Runtime\SPTarkov.*.dll" Private="false" />
+    <Reference Include="$(SptRefs)\SPT_Runtime\SPTarkov.*.dll" Private="false" />
     <Reference Include="$(SptRoot)\SPT_Runtime\SemanticVersioning.dll" Private="false" />
     <Reference Include="$(SptRoot)\SPT_Runtime\Spectre.Console*.dll" Private="false" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -16,7 +16,20 @@ internal static class PouchLock
     private const string Message = "The marker pouch is locked during raids";
 
     /// <summary>The IDs of what's being planted, as that goes through the same checks as taking it out.</summary>
-    public static readonly HashSet<string> Planting = [];
+    private static readonly HashSet<string> Planting = [];
+
+    /// <summary>Something you have with you is about to be planted, so it may leave the pouch.</summary>
+    /// <returns>What to give to <see cref="Lock"/> afterwards: the ID of a stack, as the rest of it stays in the pouch. Null for a single item.</returns>
+    public static string? Allow(Item item)
+    {
+        Planting.Add(item.Id);
+        return item.StackObjectsCount > 1 ? item.Id : null;
+    }
+
+    public static void Lock(string? stack)
+    {
+        if (stack is not null) Planting.Remove(stack);
+    }
 
     /// <summary>From loading in until the raid is over. After that the game itself has to be able to take things out.</summary>
     private static bool InRaid => Singleton<AbstractGame>.Instance is { InRaid: true, Status: not (GameStatus.Stopped or GameStatus.Stopping or GameStatus.SoftStopping) }

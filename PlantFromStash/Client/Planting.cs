@@ -116,13 +116,16 @@ internal static class CarriedItemsPatch
 [HarmonyPatch(typeof(LeftItem), nameof(LeftItem._GetAvailableActions_b__2))]
 internal static class LeaveItemPatch
 {
-    private static bool Prefix(LeftItem __instance, bool __0)
+    // First, because a mod for stacks takes one off the stack right here, and the pouch has to know by then that it may.
+    [HarmonyPriority(Priority.First)]
+    private static bool Prefix(LeftItem __instance, bool __0, out string? __state)
     {
+        __state = null;
         var item = __instance.resultItem;
         if (!__0) return true;
         if (!StandIns.Contains(item))
         {
-            PouchLock.Planting.Add(item.Id);
+            __state = PouchLock.Allow(item);
             return true;
         }
 
@@ -136,6 +139,8 @@ internal static class LeaveItemPatch
         Plugin.Log.LogInfo($"planted {item.StringTemplateId} at {__instance.itemTrigger.Id}");
         return false;
     }
+
+    private static void Finalizer(string? __state) => PouchLock.Lock(__state);
 }
 
 /// <summary>
@@ -175,11 +180,13 @@ internal static class FikaHoldPatch
 [HarmonyPatch(typeof(Player.PlayerInventoryController), nameof(Player.PlayerInventoryController.SetupItem))]
 internal static class PlaceItemPatch
 {
-    private static bool Prefix(Item __0, string __1, Vector3 __2, Quaternion __3, float __4, Callback __5)
+    [HarmonyPriority(Priority.First)]
+    private static bool Prefix(Item __0, string __1, Vector3 __2, Quaternion __3, float __4, Callback __5, out string? __state)
     {
+        __state = null;
         if (!StandIns.Contains(__0))
         {
-            PouchLock.Planting.Add(__0.Id);
+            __state = PouchLock.Allow(__0);
             return true;
         }
 
@@ -207,4 +214,6 @@ internal static class PlaceItemPatch
         }));
         return false;
     }
+
+    private static void Finalizer(string? __state) => PouchLock.Lock(__state);
 }

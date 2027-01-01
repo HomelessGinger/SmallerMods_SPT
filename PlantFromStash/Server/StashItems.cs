@@ -15,15 +15,16 @@ namespace PlantFromStash.Server;
 [Injectable(InjectionType.Singleton)]
 public sealed class StashItems(Plantable plantable, ProfileHelper profiles, InventoryHelper inventory)
 {
-    /// <summary>What each player has used in the raid they're in.</summary>
-    private readonly ConcurrentDictionary<MongoId, HashSet<MongoId>> _used = new();
+    /// <summary>What each player has used in the raid they're in, and how many of it, as mods can make these items stack.</summary>
+    private readonly ConcurrentDictionary<MongoId, Dictionary<MongoId, int>> _used = new();
 
     /// <summary>What a player can plant for the tasks they have, also from cases in the stash. The ones to use first come first.</summary>
     /// <param name="open">The steps they still have to do, or null if their game couldn't tell.</param>
-    public List<Item> Needed(MongoId player, HashSet<MongoId>? open) =>
+    /// <returns>The items, and how many there are left of each.</returns>
+    public List<(Item Item, int Left)> Needed(MongoId player, HashSet<MongoId>? open) =>
         profiles.GetPmcProfile(player) is { } character ? Find(player, plantable.NeededBy(character, open)) : [];
 
-    private List<Item> Find(MongoId player, HashSet<MongoId> kinds)
+    private List<(Item Item, int Left)> Find(MongoId player, HashSet<MongoId> kinds)
     {
         if (profiles.GetPmcProfile(player)?.Inventory is not { Items: { } all, Stash: { } stash }) return [];
 
@@ -31,43 +32,48 @@ public sealed class StashItems(Plantable plantable, ProfileHelper profiles, Inve
         foreach (var item in all) byId[item.Id.ToString()] = item;
         var parts = all.CountBy(item => item.ParentId ?? "").ToDictionary();
         var used = _used.GetValueOrDefault(player);
-        var found = new List<Item>();
+        var found = new List<(Item Item, int Left)>();
         foreach (var item in all)
         {
             if (!kinds.Contains(item.Template) || item.Upd?.PinLockState == PinLockState.Locked) continue;
             // Something that's in a grid has a place there. Without one it's part of something else, like the scope on a rifle.
             if (item.Location?.Value is not ItemLocation || !IsIn(stash.ToString(), item, byId)) continue;
-            if (used is not null) lock (used) if (used.Contains(item.Id)) continue;
-            found.Add(item);
+            var left = Count(item);
+            if (used is not null) lock (used) left -= used.GetValueOrDefault(item.Id);
+            if (left > 0) found.Add((item, left));
         }
         // Rather a bare rifle than one with everything on it, and rather a bought item than one that was found in a raid.
-        return [.. found.OrderBy(item => parts.GetValueOrDefault(item.Id.ToString())).ThenBy(item => item.Upd?.SpawnedInSession == true)];
+        return [.. found.OrderBy(one => parts.GetValueOrDefault(one.Item.Id.ToString())).ThenBy(one => one.Item.Upd?.SpawnedInSession == true)];
     }
 
-    /// <summary>Writes down that an item is planted.</summary>
+    /// <summary>Writes down that an item is planted, or one of a stack.</summary>
     /// <returns>Whether it was there to plant.</returns>
     public bool Use(MongoId player, MongoId item)
     {
-        if (!Find(player, plantable.Items).Exists(found => found.Id == item)) return false;
+        if (!Find(player, plantable.Items).Exists(found => found.Item.Id == item)) return false;
         var used = _used.GetOrAdd(player, _ => []);
-        lock (used) return used.Add(item);
+        lock (used) used[item] = used.GetValueOrDefault(item) + 1;
+        return true;
     }
 
     /// <summary>A raid starts. If the last one never ended, nothing of it was saved, so nothing was planted either.</summary>
     public void Forget(MongoId player) => _used.TryRemove(player, out _);
 
     /// <summary>The raid is over: takes what was planted out of the stash.</summary>
+    /// <returns>How many items that were.</returns>
     public int TakeOut(MongoId player)
     {
         if (!_used.TryRemove(player, out var used) || profiles.GetPmcProfile(player) is not { } character) return 0;
-        foreach (var id in used)
+        foreach (var (id, count) in used)
         {
             var item = character.Inventory?.Items?.Find(item => item.Id == id);
-            if (item?.Upd is { StackObjectsCount: > 1 } stack) stack.StackObjectsCount--;
+            if (item is not null && Count(item) > count) item.Upd!.StackObjectsCount -= count;
             else inventory.RemoveItem(character, id, player);
         }
-        return used.Count;
+        return used.Values.Sum();
     }
+
+    private static int Count(Item item) => (int)Math.Max(1, item.Upd?.StackObjectsCount ?? 1);
 
     private static bool IsIn(string stash, Item item, Dictionary<string, Item> byId)
     {

@@ -20,8 +20,8 @@ internal static class StandIns
     /// <summary>The same for the ones from the stash.</summary>
     private static readonly Dictionary<string, Item> StashOnes = [];
 
-    /// <summary>The IDs of what's in the stash, by the ID of what it is.</summary>
-    private static readonly Dictionary<string, Queue<string>> Stash = [];
+    /// <summary>What's in the stash, by the ID of what it is.</summary>
+    private static readonly Dictionary<string, Queue<Pile>> Stash = [];
 
     /// <summary>The raid that <see cref="Stash"/> is for. The stash can't change during a raid, so asking once is enough.</summary>
     private static IntPtr _raid;
@@ -38,9 +38,9 @@ internal static class StandIns
         if (world?.MainPlayer is not { } player || player.Side == EPlayerSide.Savage) yield break;
         // Only when it was switched on during the raid.
         if (_raid != world.Pointer) Load(world.Pointer, player);
-        foreach (var (kind, ids) in Stash)
+        foreach (var (kind, piles) in Stash)
         {
-            if (ids.Count > 0) yield return Get(StashOnes, kind);
+            if (piles.Count > 0) yield return Get(StashOnes, kind);
         }
     }
 
@@ -52,7 +52,7 @@ internal static class StandIns
         var time = System.Diagnostics.Stopwatch.StartNew();
         Load(world.Pointer, player);
         foreach (var kind in Stash.Keys) Get(StashOnes, kind);
-        Plugin.Log.LogInfo($"{Stash.Values.Sum(ids => ids.Count)} item(s) in your stash can be planted for your tasks ({time.ElapsedMilliseconds} ms)");
+        Plugin.Log.LogInfo($"{Stash.Values.Sum(piles => piles.Sum(pile => pile.Left))} item(s) in your stash can be planted for your tasks ({time.ElapsedMilliseconds} ms)");
     }
 
     public static bool Contains(Item? item) => item is not null && (IsIn(FreeOnes, item) || IsIn(StashOnes, item));
@@ -64,11 +64,12 @@ internal static class StandIns
         var kind = item.StringTemplateId;
         if (IsIn(FreeOnes, item)) return FreeOnes.Remove(kind);
 
-        var id = Stash[kind].Dequeue();
+        var pile = Stash[kind].Peek();
+        if (--pile.Left <= 0) Stash[kind].Dequeue();
         StashOnes.Remove(kind);
         try
         {
-            var reply = JsonNode.Parse(RequestHandler.PostJson("/plantfromstash/use", new JsonObject { ["id"] = id }.ToJsonString()))!;
+            var reply = JsonNode.Parse(RequestHandler.PostJson("/plantfromstash/use", new JsonObject { ["id"] = pile.Id }.ToJsonString()))!;
             if ((bool)reply["used"]!) return true;
             Plugin.Log.LogError($"The server says that {kind} isn't in your stash any more, so it's not planted.");
         }
@@ -90,8 +91,8 @@ internal static class StandIns
             foreach (var item in JsonNode.Parse(RequestHandler.PostJson("/plantfromstash/stash", new JsonObject { ["steps"] = OpenSteps(player) }.ToJsonString()))!.AsArray())
             {
                 var kind = (string)item!["kind"]!;
-                if (!Stash.TryGetValue(kind, out var ids)) Stash[kind] = ids = new Queue<string>();
-                ids.Enqueue((string)item["id"]!);
+                if (!Stash.TryGetValue(kind, out var piles)) Stash[kind] = piles = new Queue<Pile>();
+                piles.Enqueue(new Pile { Id = (string)item["id"]!, Left = (int?)item["count"] ?? 1 });
             }
         }
         catch (Exception e)
@@ -141,4 +142,11 @@ internal static class StandIns
     }
 
     private static bool IsIn(Dictionary<string, Item> ones, Item item) => ones.TryGetValue(item.StringTemplateId, out var ours) && ours.Id == item.Id;
+
+    /// <summary>One place in the stash with something to plant. That's one item, unless a mod makes them stack.</summary>
+    private sealed class Pile
+    {
+        public required string Id { get; init; }
+        public required int Left { get; set; }
+    }
 }
